@@ -3,7 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <title>GlucoBalance 75 — Type 1 Diabetes Weight Loss & Wellness Tracker</title>
+  <!-- Apple Touch Icon & Favicon -->
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon-1024x1024.png" />
+  <link rel="icon" type="image/png" href="./apple-touch-icon-1024x1024.png" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Chart.js for Weight & 7-Day Rolling Average Trend -->
@@ -14,6 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
@@ -47,6 +53,11 @@
       background-color: #f8fafc;
       color: #0f172a;
       overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    html.dark body {
+      background-color: #0b1120;
+      color: #f1f5f9;
     }
     .tab-btn.active {
       background-color: #0d9488;
@@ -64,6 +75,11 @@
       background-color: #ecfdf5;
       border-color: #6ee7b7;
       color: #065f46;
+    }
+    html.dark .day-pill.completed:not(.active) {
+      background-color: rgba(16, 185, 129, 0.14);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: #6ee7b7;
     }
     .checkbox-card input:checked + .check-box-ui {
       background-color: #0d9488;
@@ -86,36 +102,37 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col bg-slate-50 dark:bg-[#0b1120] text-slate-900 dark:text-slate-100">
 
   <!-- Active Reminder Banner / Toast Container -->
   <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <!-- Top Navigation Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+  <header class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-sm transition-colors">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
         <!-- Brand & Clinical Profile Pill -->
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-600 to-emerald-600 flex items-center justify-center text-white shadow-md">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-              </svg>
-            </div>
+            <img src="./apple-touch-icon-1024x1024.png" alt="GlucoBalance 75 Icon" class="w-10 h-10 rounded-xl object-cover shadow-md border border-slate-200/60 dark:border-slate-700 shrink-0" />
             <div>
               <div class="flex items-center gap-2">
-                <h1 class="text-lg font-bold text-slate-900 tracking-tight">GlucoBalance <span class="text-teal-600">75</span></h1>
-                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-teal-50 text-teal-700 border border-teal-200">T1D MDI Protocol</span>
+                <h1 class="text-lg font-bold text-slate-900 dark:text-white tracking-tight">GlucoBalance <span class="text-teal-600 dark:text-teal-400">75</span></h1>
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">T1D MDI Protocol</span>
               </div>
-              <p class="text-xs text-slate-500">29F • 165 cm • 102 kg → 75 kg (-27 kg Safe Pace)</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">29F • 165 cm • 102 kg → 75 kg (-27 kg Safe Pace)</p>
             </div>
           </div>
 
-          <!-- Streak Badge on Mobile -->
-          <div class="flex md:hidden items-center gap-1.5 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">
-            <span class="text-sm">🔥</span>
-            <span id="mobile-streak" class="text-xs font-bold text-amber-800">0d Streak</span>
+          <!-- Streak Badge & Theme Switch on Mobile -->
+          <div class="flex md:hidden items-center gap-1.5">
+            <button onclick="cycleThemeMode()" id="mobile-theme-btn" title="Day / Night Theme Switch" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
+              ☀️ Auto
+            </button>
+            <div class="flex items-center gap-1 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 px-2.5 py-1 rounded-full">
+              <span class="text-sm">🔥</span>
+              <span id="mobile-streak" class="text-xs font-bold text-amber-800 dark:text-amber-300">0d Streak</span>
+            </div>
           </div>
         </div>
 
@@ -125,33 +142,36 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
             Dashboard
           </button>
-          <button onclick="switchTab('planner')" id="nav-planner" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap flex items-center gap-1.5">
+          <button onclick="switchTab('planner')" id="nav-planner" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all whitespace-nowrap flex items-center gap-1.5">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
             30-Day Checklist
           </button>
-          <button onclick="switchTab('meals')" id="nav-meals" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap flex items-center gap-1.5">
+          <button onclick="switchTab('meals')" id="nav-meals" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all whitespace-nowrap flex items-center gap-1.5">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
             MDI Meal Plan
           </button>
-          <button onclick="switchTab('workout')" id="nav-workout" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap flex items-center gap-1.5">
+          <button onclick="switchTab('workout')" id="nav-workout" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all whitespace-nowrap flex items-center gap-1.5">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
             Workout & BG Safety
           </button>
-          <button onclick="switchTab('reminders')" id="nav-reminders" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-all whitespace-nowrap flex items-center gap-1.5">
+          <button onclick="switchTab('reminders')" id="nav-reminders" class="tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all whitespace-nowrap flex items-center gap-1.5">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
             Reminders & Labs
           </button>
         </nav>
 
-        <!-- Desktop Streak & Clock -->
-        <div class="hidden md:flex items-center gap-3">
+        <!-- Desktop Day/Night Switch, Streak & Clock -->
+        <div class="hidden md:flex items-center gap-2.5">
+          <button onclick="cycleThemeMode()" id="desktop-theme-btn" title="Switch between Auto (Sunrise/Sunset), White Mode, and Dark Mode" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+            ☀️ Auto
+          </button>
           <div class="text-right">
-            <div id="live-clock" class="text-xs font-bold text-slate-700">--:--</div>
-            <div class="text-[11px] text-slate-400">Next alert active</div>
+            <div id="live-clock" class="text-xs font-bold text-slate-700 dark:text-slate-200">--:--</div>
+            <div id="solar-window-label" class="text-[11px] text-slate-400">Sunrise → Sunset</div>
           </div>
-          <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-xl">
+          <div class="flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 px-3 py-1.5 rounded-xl">
             <span class="text-sm">🔥</span>
-            <span id="desktop-streak" class="text-xs font-bold text-amber-800">0 Day Streak</span>
+            <span id="desktop-streak" class="text-xs font-bold text-amber-800 dark:text-amber-300">0 Day Streak</span>
           </div>
         </div>
       </div>
@@ -167,52 +187,52 @@
       <!-- Top KPI Summary Cards -->
       <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         <!-- Current Weight -->
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div class="flex items-center justify-between mb-1">
-            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Current Weight</span>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Current Weight</span>
             <span class="w-2 h-2 rounded-full bg-teal-500"></span>
           </div>
           <div class="flex items-baseline gap-1.5">
-            <span id="kpi-current-weight" class="text-2xl sm:text-3xl font-extrabold text-slate-900">102.0</span>
-            <span class="text-xs font-semibold text-slate-500">kg</span>
+            <span id="kpi-current-weight" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">102.0</span>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">kg</span>
           </div>
-          <p id="kpi-rolling-avg" class="text-xs text-teal-700 font-medium mt-1">7-Day Avg: 102.0 kg</p>
+          <p id="kpi-rolling-avg" class="text-xs text-teal-700 dark:text-teal-400 font-medium mt-1">7-Day Avg: 102.0 kg</p>
         </div>
 
         <!-- Total Lost & Remaining -->
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div class="flex items-center justify-between mb-1">
-            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Lost</span>
-            <span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full" id="kpi-percent-goal">0.0%</span>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Lost</span>
+            <span class="text-xs font-bold text-emerald-600 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 px-2 py-0.5 rounded-full" id="kpi-percent-goal">0.0%</span>
           </div>
           <div class="flex items-baseline gap-1.5">
-            <span id="kpi-total-lost" class="text-2xl sm:text-3xl font-extrabold text-emerald-600">0.0</span>
-            <span class="text-xs font-semibold text-slate-500">kg lost</span>
+            <span id="kpi-total-lost" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">0.0</span>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">kg lost</span>
           </div>
-          <p id="kpi-remaining" class="text-xs text-slate-500 mt-1">27.0 kg remaining to 75 kg</p>
+          <p id="kpi-remaining" class="text-xs text-slate-500 dark:text-slate-400 mt-1">27.0 kg remaining to 75 kg</p>
         </div>
 
         <!-- BMI Progress -->
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div class="flex items-center justify-between mb-1">
-            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Current BMI</span>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Current BMI</span>
             <span class="text-xs font-medium text-slate-400">Goal: 27.5</span>
           </div>
           <div class="flex items-baseline gap-1.5">
-            <span id="kpi-bmi" class="text-2xl sm:text-3xl font-extrabold text-slate-900">37.5</span>
-            <span class="text-xs font-semibold text-slate-500">kg/m²</span>
+            <span id="kpi-bmi" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">37.5</span>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">kg/m²</span>
           </div>
-          <p id="kpi-bmi-category" class="text-xs text-slate-500 mt-1">Height: 165 cm</p>
+          <p id="kpi-bmi-category" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Height: 165 cm</p>
         </div>
 
         <!-- Estimated Goal Date -->
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
           <div class="flex items-center justify-between mb-1">
-            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Target ETA</span>
-            <span class="text-xs font-medium text-teal-600">0.5–0.75 kg/wk</span>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Target ETA</span>
+            <span class="text-xs font-medium text-teal-600 dark:text-teal-400">0.5–0.75 kg/wk</span>
           </div>
-          <div class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1" id="kpi-eta-range">9–13 Months</div>
-          <p id="kpi-eta-dates" class="text-xs text-slate-500 mt-1">Safe T1D metabolic pace</p>
+          <div class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white mt-1" id="kpi-eta-range">9–13 Months</div>
+          <p id="kpi-eta-dates" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Safe T1D metabolic pace</p>
         </div>
 
         <!-- Today's Routine Progress -->
@@ -232,29 +252,29 @@
       </div>
 
       <!-- Ultimate Target Progress Bar (102 kg -> 75 kg) -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
           <div>
-            <h2 class="text-sm font-bold text-slate-800">Ultimate Target Journey: 102.0 kg → 75.0 kg (-27.0 kg)</h2>
-            <p class="text-xs text-slate-500">30-Day Milestone Target: <span class="font-semibold text-teal-700">99.0 – 100.0 kg</span> (2.0–3.0 kg safe loss in Month 1)</p>
+            <h2 class="text-sm font-bold text-slate-800 dark:text-slate-100">Ultimate Target Journey: 102.0 kg → 75.0 kg (-27.0 kg)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">30-Day Milestone Target: <span class="font-semibold text-teal-700 dark:text-teal-400">99.0 – 100.0 kg</span> (2.0–3.0 kg safe loss in Month 1)</p>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="loadDemoData()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-medium transition">
+            <button onclick="loadDemoData()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium transition">
               Load 14-Day Sample Trend
             </button>
-            <button onclick="resetToCleanStart()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 font-medium transition">
+            <button onclick="resetToCleanStart()" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium transition">
               Reset Day 1
             </button>
           </div>
         </div>
-        <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200">
+        <div class="w-full h-4 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-200 dark:border-slate-700">
           <div id="ultimate-progress-bar" class="h-full bg-gradient-to-r from-teal-500 to-emerald-500 rounded-full transition-all duration-500" style="width: 2%;"></div>
         </div>
-        <div class="flex justify-between text-[11px] font-medium text-slate-500 mt-1.5">
+        <div class="flex justify-between text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1.5">
           <span>Start: 102.0 kg (BMI 37.5)</span>
           <span>Month 1 Target: ~99.5 kg</span>
           <span>Halfway: 88.5 kg</span>
-          <span class="text-teal-700 font-bold">Goal: 75.0 kg (BMI 27.5)</span>
+          <span class="text-teal-700 dark:text-teal-400 font-bold">Goal: 75.0 kg (BMI 27.5)</span>
         </div>
       </div>
 
@@ -262,14 +282,14 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         <!-- Left 4 Cols: Morning Fasted Weigh-In & Edema Widget -->
-        <div class="lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div class="lg:col-span-4 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
           <div>
             <div class="flex items-center justify-between mb-3">
               <div class="flex items-center gap-2">
-                <span class="w-8 h-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center font-bold">⚖️</span>
+                <span class="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300 flex items-center justify-center font-bold">⚖️</span>
                 <div>
-                  <h3 class="text-base font-bold text-slate-900">Morning Weigh-In</h3>
-                  <p class="text-xs text-slate-500">Log fasted after bathroom, before water/food</p>
+                  <h3 class="text-base font-bold text-slate-900 dark:text-white">Morning Weigh-In</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Log fasted after bathroom, before water/food</p>
                 </div>
               </div>
             </div>
@@ -277,33 +297,33 @@
             <form id="weigh-in-form" onsubmit="handleWeighInSubmit(event)" class="space-y-3.5 mt-4">
               <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Program Day</label>
-                  <select id="log-day-select" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50">
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Program Day</label>
+                  <select id="log-day-select" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-500 bg-slate-50 dark:bg-slate-800">
                     <!-- Populated via JS Days 1-30 -->
                   </select>
                 </div>
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Weight (kg) *</label>
-                  <input type="number" step="0.1" min="50" max="200" id="log-weight-input" required placeholder="e.g. 101.6" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                  <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Weight (kg) *</label>
+                  <input type="number" step="0.1" min="50" max="200" id="log-weight-input" required placeholder="e.g. 101.6" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
                 </div>
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Fasting Blood Glucose (mg/dL)</label>
+                <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Fasting Blood Glucose (mg/dL)</label>
                 <div class="relative">
-                  <input type="number" step="1" min="30" max="500" id="log-glucose-input" placeholder="e.g. 108" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                  <input type="number" step="1" min="30" max="500" id="log-glucose-input" placeholder="e.g. 108" class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2.5 text-sm font-medium text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
                   <span class="absolute right-3 top-2.5 text-xs text-slate-400 font-medium">mg/dL</span>
                 </div>
-                <p class="text-[11px] text-slate-500 mt-1">Note: If repeatedly &lt;80 mg/dL, consult your endo about basal adjustment.</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Note: If repeatedly <80 mg/dL, consult your endo about basal adjustment.</p>
               </div>
 
               <!-- Edema / Water Retention Check -->
-              <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80">
+              <div class="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/70">
                 <label class="flex items-start gap-2.5 cursor-pointer">
                   <input type="checkbox" id="log-edema-input" class="mt-0.5 w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300" />
                   <div>
-                    <span class="text-xs font-bold text-slate-800 block">Water Retention / Edema Check</span>
-                    <span class="text-[11px] text-slate-600 leading-tight block mt-0.5">Any ankle, foot, or hand swelling or pitting indentation today?</span>
+                    <span class="text-xs font-bold text-slate-800 dark:text-amber-200 block">Water Retention / Edema Check</span>
+                    <span class="text-[11px] text-slate-600 dark:text-amber-300/80 leading-tight block mt-0.5">Any ankle, foot, or hand swelling or pitting indentation today?</span>
                   </div>
                 </label>
               </div>
@@ -316,26 +336,26 @@
           </div>
 
           <!-- Clinical Tip Box -->
-          <div class="mt-4 pt-3 border-t border-slate-100 text-[11px] text-slate-500 leading-relaxed">
-            <strong class="text-slate-700">Why 7-Day Rolling Average?</strong> In T1D, insulin shifts, sodium, or hormonal cycles can cause 1–3 kg temporary interstitial fluid swings. Trust the 7-day trendline over single-day spikes.
+          <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+            <strong class="text-slate-700 dark:text-slate-200">Why 7-Day Rolling Average?</strong> In T1D, insulin shifts, sodium, or hormonal cycles can cause 1–3 kg temporary interstitial fluid swings. Trust the 7-day trendline over single-day spikes.
           </div>
         </div>
 
         <!-- Right 8 Cols: Interactive Weight & 7-Day Rolling Trend Chart -->
-        <div class="lg:col-span-8 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col">
+        <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
             <div>
-              <h3 class="text-base font-bold text-slate-900">Weight Trend & Water-Retention Filter</h3>
-              <p class="text-xs text-slate-500">Daily morning scale weight vs. 7-day rolling average & safe target trajectory</p>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Weight Trend & Water-Retention Filter</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Daily morning scale weight vs. 7-day rolling average & safe target trajectory</p>
             </div>
             <div class="flex items-center gap-3 text-xs">
-              <span class="flex items-center gap-1.5 font-medium text-slate-600">
+              <span class="flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300">
                 <span class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block"></span> Daily Scale
               </span>
-              <span class="flex items-center gap-1.5 font-semibold text-teal-700">
+              <span class="flex items-center gap-1.5 font-semibold text-teal-700 dark:text-teal-400">
                 <span class="w-3 h-1 bg-teal-600 inline-block rounded"></span> 7-Day Avg
               </span>
-              <span class="flex items-center gap-1.5 font-medium text-amber-600">
+              <span class="flex items-center gap-1.5 font-medium text-amber-600 dark:text-amber-400">
                 <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Edema Flag
               </span>
             </div>
@@ -346,9 +366,9 @@
           </div>
 
           <!-- Recent Weigh-In History Mini-Table -->
-          <div class="mt-4 pt-3 border-t border-slate-100">
+          <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
             <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold text-slate-700">Recent Morning Logs</span>
+              <span class="text-xs font-bold text-slate-700 dark:text-slate-200">Recent Morning Logs</span>
               <span class="text-[11px] text-slate-400">Latest 5 entries</span>
             </div>
             <div id="recent-logs-list" class="grid grid-cols-2 sm:grid-cols-5 gap-2">
@@ -363,19 +383,19 @@
     <section id="tab-planner" class="hidden space-y-6">
       
       <!-- Week Selector & Day Strip -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
           <div>
-            <h2 class="text-lg font-bold text-slate-900">30-Day Tailored Daily Action Plan</h2>
-            <p class="text-xs text-slate-500">Check off each daily habit to track adherence, MDI insulin safety, and progressive workouts.</p>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">30-Day Tailored Daily Action Plan</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Check off each daily habit to track adherence, MDI insulin safety, and progressive workouts.</p>
           </div>
 
           <!-- Week Filter Pills -->
-          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl self-start">
-            <button onclick="selectWeek(1)" id="week-btn-1" class="week-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-teal-700 shadow-sm transition">Week 1</button>
-            <button onclick="selectWeek(2)" id="week-btn-2" class="week-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Week 2</button>
-            <button onclick="selectWeek(3)" id="week-btn-3" class="week-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Week 3</button>
-            <button onclick="selectWeek(4)" id="week-btn-4" class="week-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">Week 4 (Days 22–30)</button>
+          <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl self-start">
+            <button onclick="selectWeek(1)" id="week-btn-1" class="week-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 shadow-sm transition">Week 1</button>
+            <button onclick="selectWeek(2)" id="week-btn-2" class="week-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">Week 2</button>
+            <button onclick="selectWeek(3)" id="week-btn-3" class="week-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">Week 3</button>
+            <button onclick="selectWeek(4)" id="week-btn-4" class="week-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition">Week 4 (Days 22–30)</button>
           </div>
         </div>
 
@@ -389,24 +409,24 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         <!-- Left 8 Cols: Interactive Checklist -->
-        <div class="lg:col-span-8 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+        <div class="lg:col-span-8 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
             <div>
               <div class="flex items-center gap-2">
                 <span class="px-2.5 py-1 rounded-lg bg-teal-600 text-white text-xs font-bold" id="selected-day-badge">DAY 1</span>
-                <span class="text-xs font-semibold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200" id="selected-day-phase">Week 1 • Foundation Phase</span>
+                <span class="text-xs font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/70 px-2.5 py-1 rounded-lg border border-teal-200 dark:border-teal-800" id="selected-day-phase">Week 1 • Foundation Phase</span>
               </div>
-              <h3 class="text-lg font-bold text-slate-900 mt-2" id="selected-day-title">Indoor Bike (25 min) + MDI Anchor Meals</h3>
+              <h3 class="text-lg font-bold text-slate-900 dark:text-white mt-2" id="selected-day-title">Indoor Bike (25 min) + MDI Anchor Meals</h3>
             </div>
 
             <div class="flex items-center gap-3">
               <div class="text-right">
-                <span id="selected-day-progress-text" class="text-sm font-extrabold text-teal-700">0 / 7 Done</span>
-                <div class="w-28 h-2 bg-slate-100 rounded-full overflow-hidden mt-1">
+                <span id="selected-day-progress-text" class="text-sm font-extrabold text-teal-700 dark:text-teal-400">0 / 7 Done</span>
+                <div class="w-28 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-1">
                   <div id="selected-day-progress-bar" class="h-full bg-teal-600 transition-all duration-300" style="width: 0%"></div>
                 </div>
               </div>
-              <button onclick="markAllTasksForDay()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-teal-50 hover:text-teal-700 text-slate-700 text-xs font-semibold transition">
+              <button onclick="markAllTasksForDay()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 hover:text-teal-700 dark:hover:text-teal-300 text-slate-700 dark:text-slate-200 text-xs font-semibold transition">
                 Complete All
               </button>
             </div>
@@ -421,52 +441,52 @@
         <!-- Right 4 Cols: Day's Nutrition & Workout Quick Preview -->
         <div class="lg:col-span-4 space-y-4">
           <!-- Day's Macro & Bolus Summary -->
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2 mb-3">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h4 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-3">
               <span class="text-teal-600">🥗</span> Day <span id="preview-day-num">1</span> Nutrition & Bolus Targets
             </h4>
             <div class="grid grid-cols-2 gap-2.5 mb-3">
-              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                <div class="text-[11px] text-slate-500">Daily Calories</div>
-                <div id="preview-kcal" class="text-base font-extrabold text-slate-900">1,560 kcal</div>
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Daily Calories</div>
+                <div id="preview-kcal" class="text-base font-extrabold text-slate-900 dark:text-white">1,560 kcal</div>
               </div>
-              <div class="p-2.5 rounded-xl bg-teal-50/70 border border-teal-100">
-                <div class="text-[11px] text-teal-700">Lean Protein</div>
-                <div id="preview-protein" class="text-base font-extrabold text-teal-800">114 g</div>
+              <div class="p-2.5 rounded-xl bg-teal-50/70 dark:bg-teal-950/50 border border-teal-100 dark:border-teal-800">
+                <div class="text-[11px] text-teal-700 dark:text-teal-300">Lean Protein</div>
+                <div id="preview-protein" class="text-base font-extrabold text-teal-800 dark:text-teal-200">114 g</div>
               </div>
-              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                <div class="text-[11px] text-slate-500">Total Carbs (Fiber)</div>
-                <div id="preview-carbs" class="text-sm font-bold text-slate-800">118 g (34g fiber)</div>
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Total Carbs (Fiber)</div>
+                <div id="preview-carbs" class="text-sm font-bold text-slate-800 dark:text-slate-200">118 g (34g fiber)</div>
               </div>
-              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                <div class="text-[11px] text-slate-500">Sodium Limit</div>
-                <div id="preview-sodium" class="text-sm font-bold text-emerald-700">1,640 mg (&lt;2,000)</div>
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-100 dark:border-slate-700">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Sodium Limit</div>
+                <div id="preview-sodium" class="text-sm font-bold text-emerald-700 dark:text-emerald-400">1,640 mg (<2,000)</div>
               </div>
             </div>
-            <button onclick="switchTab('meals')" class="w-full py-2 px-3 rounded-xl border border-teal-200 bg-teal-50/50 hover:bg-teal-50 text-teal-700 text-xs font-semibold transition">
+            <button onclick="switchTab('meals')" class="w-full py-2 px-3 rounded-xl border border-teal-200 dark:border-teal-800 bg-teal-50/50 dark:bg-teal-950/50 hover:bg-teal-50 dark:hover:bg-teal-950 text-teal-700 dark:text-teal-300 text-xs font-semibold transition">
               View Full Meal Recipes & Carb Breakdown →
             </button>
           </div>
 
           <!-- Day's Workout Prescription Card -->
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-2 mb-2">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h4 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-2">
               <span class="text-teal-600">🚴‍♀️</span> Today's Prescribed Workout
             </h4>
-            <div id="preview-workout-box" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+            <div id="preview-workout-box" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 space-y-2">
               <!-- Populated dynamically -->
             </div>
-            <button onclick="switchTab('workout')" class="w-full mt-3 py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            <button onclick="switchTab('workout')" class="w-full mt-3 py-2 px-3 rounded-xl bg-slate-900 dark:bg-teal-600 hover:bg-slate-800 dark:hover:bg-teal-500 text-white text-xs font-semibold transition">
               Open Pre-Ride BG Check & Timer →
             </button>
           </div>
 
           <!-- T1D MDI Reminder Note -->
-          <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200 text-xs text-amber-900 space-y-1.5">
+          <div class="bg-amber-50 dark:bg-amber-950/50 rounded-2xl p-4 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 space-y-1.5">
             <div class="font-bold flex items-center gap-1.5">
               <span>⚠️</span> MDI Insulin Safety Rule
             </div>
-            <p class="leading-relaxed text-amber-800">
+            <p class="leading-relaxed text-amber-800 dark:text-amber-300/90">
               <strong>Never skip basal insulin.</strong> If cycling within 2–3 hours after a meal bolus, discuss a <strong>25%–50% meal bolus reduction</strong> with your endocrinologist to prevent exercise-induced hypoglycemia.
             </p>
           </div>
@@ -478,15 +498,15 @@
     <section id="tab-meals" class="hidden space-y-6">
       
       <!-- Header & Clinical Nutrition Principles -->
-      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <h2 class="text-lg font-bold text-slate-900">7-Day Rotating T1D Anchor Meal Plan</h2>
-            <p class="text-xs text-slate-500 mt-0.5">Designed for 1,500–1,650 kcal/day • 105–120g Protein • Sodium &lt;2,000 mg/day • Potassium-rich veggies to flush fluid retention</p>
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">7-Day Rotating T1D Anchor Meal Plan</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Designed for 1,500–1,650 kcal/day • 105–120g Protein • Sodium <2,000 mg/day • Potassium-rich veggies to flush fluid retention</p>
           </div>
           <!-- Menu Day Selector (Menus 1-7) -->
           <div class="flex flex-wrap items-center gap-1.5">
-            <span class="text-xs font-semibold text-slate-500 mr-1">Menu Rotation:</span>
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1">Menu Rotation:</span>
             <div id="menu-rotation-buttons" class="flex flex-wrap gap-1.5">
               <!-- Populated dynamically -->
             </div>
@@ -494,7 +514,7 @@
         </div>
 
         <!-- Daily Macro Totals Bar -->
-        <div id="meal-daily-totals" class="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-5 pt-4 border-t border-slate-100">
+        <div id="meal-daily-totals" class="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
           <!-- Populated dynamically -->
         </div>
       </div>
@@ -506,20 +526,20 @@
 
       <!-- Anti-Edema & Bolus Dosing Tips -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-teal-50/70 border border-teal-200 rounded-2xl p-4">
-          <h4 class="text-sm font-bold text-teal-900 mb-1.5">💧 Fluid Retention & Sodium Control Strategy</h4>
-          <ul class="text-xs text-teal-800 space-y-1 list-disc pl-4">
+        <div class="bg-teal-50/70 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800 rounded-2xl p-4">
+          <h4 class="text-sm font-bold text-teal-900 dark:text-teal-200 mb-1.5">💧 Fluid Retention & Sodium Control Strategy</h4>
+          <ul class="text-xs text-teal-800 dark:text-teal-300/90 space-y-1 list-disc pl-4">
             <li>All meals avoid processed sauces, bouillon cubes, and cured meats to keep daily sodium well below <strong>2,000 mg/day</strong>.</li>
             <li>Rich in <strong>potassium</strong> (spinach, zucchini, avocado, tomatoes, salmon, white beans) to naturally balance interstitial fluid.</li>
             <li>Target <strong>2.0–2.5 L plain water</strong> daily. Never use unprescribed diuretics (dehydration elevates DKA risk).</li>
           </ul>
         </div>
-        <div class="bg-slate-100 border border-slate-200 rounded-2xl p-4">
-          <h4 class="text-sm font-bold text-slate-900 mb-1.5">💉 Predictable MDI Mealtime Bolus Structure</h4>
-          <ul class="text-xs text-slate-700 space-y-1 list-disc pl-4">
+        <div class="bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4">
+          <h4 class="text-sm font-bold text-slate-900 dark:text-white mb-1.5">💉 Predictable MDI Mealtime Bolus Structure</h4>
+          <ul class="text-xs text-slate-700 dark:text-slate-300 space-y-1 list-disc pl-4">
             <li>Every meal anchors <strong>35–42g lean protein</strong> + high-volume non-starchy vegetables + <strong>30–42g measured high-fiber carbs</strong>.</li>
             <li>Consistent carbohydrate ranges keep rapid-acting mealtime boluses small, predictable, and lower post-meal glucose spikes.</li>
-            <li>Pre-bolus 10–15 minutes before eating (unless pre-meal glucose is &lt;90 mg/dL or exercising within 2 hours).</li>
+            <li>Pre-bolus 10–15 minutes before eating (unless pre-meal glucose is <90 mg/dL or exercising within 2 hours).</li>
           </ul>
         </div>
       </div>
@@ -529,34 +549,34 @@
     <section id="tab-workout" class="hidden space-y-6">
       
       <!-- Top Interactive Pre-Workout Blood Glucose Safety Checker -->
-      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div class="lg:w-1/2">
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-700 border border-teal-200 mb-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 mb-2">
               🩸 Mandatory T1D Safety Protocol
             </span>
-            <h2 class="text-lg font-bold text-slate-900">Pre-Workout Blood Glucose Safety Checker</h2>
-            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+            <h2 class="text-lg font-bold text-slate-900 dark:text-white">Pre-Workout Blood Glucose Safety Checker</h2>
+            <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
               Check your blood glucose right before getting on the indoor bike stand or starting dumbbells. Best timing: <strong>fasted before breakfast</strong> or <strong>3+ hours post-meal</strong> when rapid-acting insulin has cleared.
             </p>
             
             <div class="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <div class="relative flex-1">
-                <input type="number" id="bg-safety-input" oninput="evaluatePreWorkoutBG()" placeholder="Enter current glucose (e.g. 135)" class="w-full rounded-xl border-2 border-slate-300 px-4 py-3 text-base font-bold text-slate-900 focus:outline-none focus:border-teal-600" />
+                <input type="number" id="bg-safety-input" oninput="evaluatePreWorkoutBG()" placeholder="Enter current glucose (e.g. 135)" class="w-full rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-3 text-base font-bold text-slate-900 dark:text-white focus:outline-none focus:border-teal-600" />
                 <span class="absolute right-4 top-3.5 text-xs font-bold text-slate-400">mg/dL</span>
               </div>
               <div class="flex gap-1.5">
-                <button onclick="setQuickBG(85)" class="px-3 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold border border-amber-200">Test 85</button>
-                <button onclick="setQuickBG(140)" class="px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200">Test 140</button>
-                <button onclick="setQuickBG(275)" class="px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-bold border border-rose-200">Test 275</button>
+                <button onclick="setQuickBG(85)" class="px-3 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 text-amber-800 dark:text-amber-300 text-xs font-bold border border-amber-200 dark:border-amber-800">Test 85</button>
+                <button onclick="setQuickBG(140)" class="px-3 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-800 dark:text-emerald-300 text-xs font-bold border border-emerald-200 dark:border-emerald-800">Test 140</button>
+                <button onclick="setQuickBG(275)" class="px-3 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 text-rose-800 dark:text-rose-300 text-xs font-bold border border-rose-200 dark:border-rose-800">Test 275</button>
               </div>
             </div>
           </div>
 
           <!-- Dynamic Protocol Result Box -->
-          <div id="bg-safety-result" class="lg:w-1/2 p-5 rounded-2xl bg-slate-50 border-2 border-slate-200 transition-all">
-            <div class="text-sm font-bold text-slate-800 mb-1">Enter your pre-workout glucose above</div>
-            <p class="text-xs text-slate-600">Instant guidance for &lt;100 mg/dL, 100–250 mg/dL, or &gt;250 mg/dL ketone checks will appear here.</p>
+          <div id="bg-safety-result" class="lg:w-1/2 p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border-2 border-slate-200 dark:border-slate-700 transition-all">
+            <div class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-1">Enter your pre-workout glucose above</div>
+            <p class="text-xs text-slate-600 dark:text-slate-400">Instant guidance for <100 mg/dL, 100–250 mg/dL, or >250 mg/dL ketone checks will appear here.</p>
           </div>
         </div>
       </div>
@@ -568,43 +588,43 @@
         <div class="lg:col-span-7 space-y-6">
           
           <!-- Indoor Bike Stand Progression -->
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
             <div class="flex items-center justify-between mb-3">
               <div>
-                <h3 class="text-base font-bold text-slate-900">🚴‍♀️ Indoor Bike Stand Progression (4–5x / Week)</h3>
-                <p class="text-xs text-slate-500">Moderate conversational pace (RPE 6–7/10) • Check BG mid-ride if &gt;30 mins</p>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">🚴‍♀️ Indoor Bike Stand Progression (4–5x / Week)</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Moderate conversational pace (RPE 6–7/10) • Check BG mid-ride if >30 mins</p>
               </div>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div class="p-3 rounded-xl bg-teal-50/60 border border-teal-200">
-                <div class="text-xs font-bold text-teal-800">Week 1</div>
-                <div class="text-lg font-extrabold text-slate-900 mt-0.5">25–30 min</div>
-                <div class="text-[11px] text-slate-600 mt-1">4 sessions • Build cadence</div>
+              <div class="p-3 rounded-xl bg-teal-50/60 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800">
+                <div class="text-xs font-bold text-teal-800 dark:text-teal-300">Week 1</div>
+                <div class="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">25–30 min</div>
+                <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-1">4 sessions • Build cadence</div>
               </div>
-              <div class="p-3 rounded-xl bg-teal-50/60 border border-teal-200">
-                <div class="text-xs font-bold text-teal-800">Week 2</div>
-                <div class="text-lg font-extrabold text-slate-900 mt-0.5">30–35 min</div>
-                <div class="text-[11px] text-slate-600 mt-1">4–5 sessions • Steady zone 2</div>
+              <div class="p-3 rounded-xl bg-teal-50/60 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800">
+                <div class="text-xs font-bold text-teal-800 dark:text-teal-300">Week 2</div>
+                <div class="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">30–35 min</div>
+                <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-1">4–5 sessions • Steady zone 2</div>
               </div>
-              <div class="p-3 rounded-xl bg-teal-50/60 border border-teal-200">
-                <div class="text-xs font-bold text-teal-800">Week 3</div>
-                <div class="text-lg font-extrabold text-slate-900 mt-0.5">35–40 min</div>
-                <div class="text-[11px] text-slate-600 mt-1">5 sessions • Mid-ride BG check</div>
+              <div class="p-3 rounded-xl bg-teal-50/60 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800">
+                <div class="text-xs font-bold text-teal-800 dark:text-teal-300">Week 3</div>
+                <div class="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">35–40 min</div>
+                <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-1">5 sessions • Mid-ride BG check</div>
               </div>
-              <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-                <div class="text-xs font-bold text-emerald-800">Week 4</div>
-                <div class="text-lg font-extrabold text-slate-900 mt-0.5">40–45 min</div>
-                <div class="text-[11px] text-slate-600 mt-1">5 sessions • Peak endurance</div>
+              <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800">
+                <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300">Week 4</div>
+                <div class="text-lg font-extrabold text-slate-900 dark:text-white mt-0.5">40–45 min</div>
+                <div class="text-[11px] text-slate-600 dark:text-slate-400 mt-1">5 sessions • Peak endurance</div>
               </div>
             </div>
           </div>
 
           <!-- Strength Training Routine (1.5 kg & 3 kg Dumbbells + Mat) -->
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
               <div>
-                <h3 class="text-base font-bold text-slate-900">🏋️‍♀️ Home Strength Routine (3x / Week on Mat)</h3>
-                <p class="text-xs text-slate-500">Equipment: 1.5 kg & 3 kg dumbbells + mat • <strong>3 sets × 12–15 reps</strong> • <strong>Slow 3-second lowering tempo</strong></p>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">🏋️‍♀️ Home Strength Routine (3x / Week on Mat)</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Equipment: 1.5 kg & 3 kg dumbbells + mat • <strong>3 sets × 12–15 reps</strong> • <strong>Slow 3-second lowering tempo</strong></p>
               </div>
             </div>
 
@@ -616,7 +636,7 @@
 
         <!-- Right 5 Cols: Built-in Workout, Rest & 3-Second Tempo Timer -->
         <div class="lg:col-span-5 space-y-6">
-          <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-lg">
+          <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-lg border border-slate-800">
             <div class="flex items-center justify-between mb-4">
               <div>
                 <span class="text-xs font-bold uppercase tracking-wider text-teal-400">Home Session Timer</span>
@@ -651,16 +671,16 @@
           </div>
 
           <!-- Weekly Schedule Overview Matrix -->
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <h4 class="text-sm font-bold text-slate-900 mb-3">Standard 7-Day Training Split</h4>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h4 class="text-sm font-bold text-slate-900 dark:text-white mb-3">Standard 7-Day Training Split</h4>
             <div class="space-y-2 text-xs">
-              <div class="flex justify-between p-2 rounded-lg bg-slate-50"><span class="font-bold text-slate-700">Day 1 (Mon)</span><span class="text-teal-700 font-semibold">Indoor Bike Stand (Moderate)</span></div>
-              <div class="flex justify-between p-2 rounded-lg bg-slate-50"><span class="font-bold text-slate-700">Day 2 (Tue)</span><span class="text-indigo-700 font-semibold">Full-Body Strength (1.5 & 3 kg)</span></div>
-              <div class="flex justify-between p-2 rounded-lg bg-slate-50"><span class="font-bold text-slate-700">Day 3 (Wed)</span><span class="text-teal-700 font-semibold">Indoor Bike Stand (Moderate)</span></div>
-              <div class="flex justify-between p-2 rounded-lg bg-slate-50"><span class="font-bold text-slate-700">Day 4 (Thu)</span><span class="text-indigo-700 font-semibold">Full-Body Strength + Core Mat</span></div>
-              <div class="flex justify-between p-2 rounded-lg bg-slate-50"><span class="font-bold text-slate-700">Day 5 (Fri)</span><span class="text-teal-700 font-semibold">Indoor Bike Stand (Moderate)</span></div>
-              <div class="flex justify-between p-2 rounded-lg bg-slate-50"><span class="font-bold text-slate-700">Day 6 (Sat)</span><span class="text-purple-700 font-semibold">Bike (25m) + Light Strength</span></div>
-              <div class="flex justify-between p-2 rounded-lg bg-emerald-50/70"><span class="font-bold text-slate-700">Day 7 (Sun)</span><span class="text-emerald-700 font-semibold">Active Recovery Walk + Mobility</span></div>
+              <div class="flex justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/80"><span class="font-bold text-slate-700 dark:text-slate-200">Day 1 (Mon)</span><span class="text-teal-700 dark:text-teal-400 font-semibold">Indoor Bike Stand (Moderate)</span></div>
+              <div class="flex justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/80"><span class="font-bold text-slate-700 dark:text-slate-200">Day 2 (Tue)</span><span class="text-indigo-700 dark:text-indigo-400 font-semibold">Full-Body Strength (1.5 & 3 kg)</span></div>
+              <div class="flex justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/80"><span class="font-bold text-slate-700 dark:text-slate-200">Day 3 (Wed)</span><span class="text-teal-700 dark:text-teal-400 font-semibold">Indoor Bike Stand (Moderate)</span></div>
+              <div class="flex justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/80"><span class="font-bold text-slate-700 dark:text-slate-200">Day 4 (Thu)</span><span class="text-indigo-700 dark:text-indigo-400 font-semibold">Full-Body Strength + Core Mat</span></div>
+              <div class="flex justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/80"><span class="font-bold text-slate-700 dark:text-slate-200">Day 5 (Fri)</span><span class="text-teal-700 dark:text-teal-400 font-semibold">Indoor Bike Stand (Moderate)</span></div>
+              <div class="flex justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-800/80"><span class="font-bold text-slate-700 dark:text-slate-200">Day 6 (Sat)</span><span class="text-purple-700 dark:text-purple-400 font-semibold">Bike (25m) + Light Strength</span></div>
+              <div class="flex justify-between p-2 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/50"><span class="font-bold text-slate-700 dark:text-slate-200">Day 7 (Sun)</span><span class="text-emerald-700 dark:text-emerald-400 font-semibold">Active Recovery Walk + Mobility</span></div>
             </div>
           </div>
         </div>
@@ -673,17 +693,17 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         <!-- Left 7 Cols: Daily Scheduled Reminders & .ICS Export -->
-        <div class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
             <div>
-              <h2 class="text-lg font-bold text-slate-900">Integrated Daily Reminders</h2>
-              <p class="text-xs text-slate-500">Triggers in-app alerts & optional browser notifications while open, or export to your phone calendar.</p>
+              <h2 class="text-lg font-bold text-slate-900 dark:text-white">Integrated Daily Reminders</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Triggers in-app alerts & optional browser notifications while open, or export to your phone calendar.</p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button onclick="requestNotificationPermission()" id="notif-perm-btn" class="px-3 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold transition">
+              <button onclick="requestNotificationPermission()" id="notif-perm-btn" class="px-3 py-2 rounded-xl bg-teal-50 dark:bg-teal-950/70 hover:bg-teal-100 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800 text-xs font-bold transition">
                 🔔 Enable Browser Alerts
               </button>
-              <button onclick="exportCalendarICS()" class="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center gap-1.5">
+              <button onclick="exportCalendarICS()" class="px-3 py-2 rounded-xl bg-slate-900 dark:bg-teal-600 hover:bg-slate-800 dark:hover:bg-teal-500 text-white text-xs font-bold transition flex items-center gap-1.5">
                 📅 Export Phone Calendar (.ics)
               </button>
             </div>
@@ -694,8 +714,8 @@
             <!-- Populated dynamically -->
           </div>
 
-          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-            <button onclick="testReminderAlert()" class="text-xs font-semibold text-teal-700 hover:underline">
+          <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <button onclick="testReminderAlert()" class="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline">
               ▶ Test Live Reminder Popup Now
             </button>
             <span class="text-[11px] text-slate-400">Auto-saves on edit</span>
@@ -706,12 +726,12 @@
         <div class="lg:col-span-5 space-y-6">
           
           <!-- Doctor Lab Work & Edema Screening Checklist -->
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
             <div class="flex items-center gap-2 mb-2">
-              <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold">🩺</span>
+              <span class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 flex items-center justify-center font-bold">🩺</span>
               <div>
-                <h3 class="text-base font-bold text-slate-900">Endocrinology & Edema Lab Checklist</h3>
-                <p class="text-xs text-slate-500">Recommended labs to rule out medical causes of water retention</p>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white">Endocrinology & Edema Lab Checklist</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Recommended labs to rule out medical causes of water retention</p>
               </div>
             </div>
 
@@ -721,14 +741,14 @@
           </div>
 
           <!-- Data Backup & Restore -->
-          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-            <h3 class="text-sm font-bold text-slate-900 mb-1">Data Backup & Portability</h3>
-            <p class="text-xs text-slate-500 mb-3">All weight logs, checklists, and settings are stored automatically in your browser. Export a backup anytime.</p>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-1">Data Backup & Portability</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">All weight logs, checklists, and settings are stored automatically in your browser. Export a backup anytime.</p>
             <div class="flex flex-wrap gap-2">
-              <button onclick="exportDataJSON()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition">
+              <button onclick="exportDataJSON()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition">
                 ⬇ Export Progress (JSON)
               </button>
-              <label class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition cursor-pointer">
+              <label class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold transition cursor-pointer">
                 ⬆ Import Backup
                 <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden" />
               </label>
@@ -741,8 +761,8 @@
   </main>
 
   <!-- Footer -->
-  <footer class="bg-white border-t border-slate-200 py-4 px-4 sm:px-6 lg:px-8 mt-auto">
-    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+  <footer class="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-4 px-4 sm:px-6 lg:px-8 mt-auto transition-colors">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
       <p><strong>Clinical Safety Notice:</strong> Tailored for Type 1 Diabetes MDI management (102 kg → 75 kg). Always coordinate basal/bolus insulin dose adjustments with your endocrinologist.</p>
       <p class="text-slate-400">Data saved locally on device</p>
     </div>
@@ -1024,7 +1044,7 @@
       const days = [];
       for (let d = 1; d <= 30; d++) {
         const week = d <= 7 ? 1 : d <= 14 ? 2 : d <= 21 ? 3 : 4;
-        const dayOfWeek = ((d - 1) % 7) + 1; // 1..7
+        const dayOfWeek = ((d - 1) % 7) + 1;
         const menuIndex = (d - 1) % 7;
 
         let bikeDuration = week === 1 ? "25–30 min" : week === 2 ? "30–35 min" : week === 3 ? "35–40 min" : "40–45 min";
@@ -1066,15 +1086,138 @@
       selectedDay: 1,
       selectedWeek: 1,
       selectedMenuTab: 0,
+      themeMode: 'auto', // 'auto' (sunrise->sunset light, after sunset dark), 'light', 'dark'
+      coords: null,
       weightLogs: {
         1: { weight: 102.0, glucose: 112, edema: false, date: 'Day 1' }
       },
-      // checklists[dayNumber] = { weighIn: bool, basal: bool, meal1: bool, meal2: bool, meal3: bool, workout: bool, hydration: bool }
       checklists: {},
       reminders: JSON.parse(JSON.stringify(DEFAULT_REMINDERS)),
       labs: JSON.parse(JSON.stringify(DEFAULT_LABS)),
       lastTriggeredMinute: ''
     };
+
+    // --- SOLAR SUNRISE / SUNSET DAY & NIGHT MODE ---
+    function getSunriseSunsetMinutes(date = new Date(), coords = null) {
+      const startOfYear = new Date(date.getFullYear(), 0, 0);
+      const dayOfYear = Math.floor((date - startOfYear) / 86400000);
+      const lat = coords && typeof coords.lat === 'number' ? coords.lat : 31.2653;
+
+      // Solar declination & equation of time approximation
+      const gamma = ((2 * Math.PI) / 365) * (dayOfYear - 1);
+      const eqTime = 229.18 * (
+        0.000075 +
+        0.001868 * Math.cos(gamma) -
+        0.032077 * Math.sin(gamma) -
+        0.014615 * Math.cos(2 * gamma) -
+        0.040849 * Math.sin(2 * gamma)
+      );
+      const decl =
+        0.006918 -
+        0.399912 * Math.cos(gamma) +
+        0.070257 * Math.sin(gamma) -
+        0.006758 * Math.cos(2 * gamma) +
+        0.000907 * Math.sin(2 * gamma) -
+        0.002697 * Math.cos(3 * gamma) +
+        0.00148 * Math.sin(3 * gamma);
+
+      const latRad = (lat * Math.PI) / 180;
+      const zenithRad = (90.833 * Math.PI) / 180;
+      const cosHa = Math.min(1, Math.max(-1,
+        (Math.cos(zenithRad) / (Math.cos(latRad) * Math.cos(decl))) -
+        Math.tan(latRad) * Math.tan(decl)
+      ));
+      const haDeg = (Math.acos(cosHa) * 180) / Math.PI;
+
+      const tzOffsetMin = -date.getTimezoneOffset();
+      const lon = coords && typeof coords.lon === 'number' ? coords.lon : 32.3019;
+      const solarNoonMin = 720 - 4 * lon - eqTime + tzOffsetMin;
+
+      const sunriseMin = Math.round(solarNoonMin - haDeg * 4);
+      const sunsetMin = Math.round(solarNoonMin + haDeg * 4);
+      return { sunriseMin, sunsetMin };
+    }
+
+    function formatMinutesToHM(totalMin) {
+      const wrapped = ((totalMin % 1440) + 1440) % 1440;
+      const h = String(Math.floor(wrapped / 60)).padStart(2, '0');
+      const m = String(wrapped % 60).padStart(2, '0');
+      return `${h}:${m}`;
+    }
+
+    function applyThemeMode() {
+      const now = new Date();
+      const currentMin = now.getHours() * 60 + now.getMinutes();
+      const { sunriseMin, sunsetMin } = getSunriseSunsetMinutes(now, appState.coords);
+      const isDaytime = currentMin >= sunriseMin && currentMin < sunsetMin;
+
+      let useDark = false;
+      let btnLabel = '☀️ Auto';
+
+      if (appState.themeMode === 'dark') {
+        useDark = true;
+        btnLabel = '🌙 Dark';
+      } else if (appState.themeMode === 'light') {
+        useDark = false;
+        btnLabel = '⬜ White';
+      } else {
+        useDark = !isDaytime;
+        btnLabel = useDark ? '🌙 Auto Night' : '☀️ Auto Day';
+      }
+
+      document.documentElement.classList.toggle('dark', useDark);
+
+      const statusBar = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+      if (statusBar) {
+        statusBar.setAttribute('content', useDark ? 'black-translucent' : 'default');
+      }
+
+      const dBtn = document.getElementById('desktop-theme-btn');
+      const mBtn = document.getElementById('mobile-theme-btn');
+      if (dBtn) dBtn.textContent = btnLabel;
+      if (mBtn) mBtn.textContent = btnLabel;
+
+      const solarLbl = document.getElementById('solar-window-label');
+      if (solarLbl) {
+        solarLbl.textContent = `☀ ${formatMinutesToHM(sunriseMin)} • 🌇 ${formatMinutesToHM(sunsetMin)}`;
+      }
+
+      if (weightChartInstance) {
+        renderDashboard();
+      }
+    }
+
+    function cycleThemeMode() {
+      const order = ['auto', 'light', 'dark'];
+      const next = order[(order.indexOf(appState.themeMode) + 1) % order.length];
+      appState.themeMode = next;
+      saveState();
+      applyThemeMode();
+
+      if (next === 'auto') {
+        showToast('Theme set to Auto: White mode from sunrise to sunset, Dark mode after sunset.', 'success');
+      } else if (next === 'light') {
+        showToast('Theme locked to White mode.', 'success');
+      } else {
+        showToast('Theme locked to Dark mode.', 'success');
+      }
+    }
+
+    function initSolarLocation() {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          pos => {
+            appState.coords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+            saveState();
+            applyThemeMode();
+          },
+          () => {
+            applyThemeMode();
+          },
+          { maximumAge: 3600000, timeout: 4000 }
+        );
+      }
+    }
 
     // Load saved state from localStorage
     function loadState() {
@@ -1085,6 +1228,7 @@
           appState = {
             ...appState,
             ...parsed,
+            themeMode: parsed.themeMode || 'auto',
             reminders: parsed.reminders && parsed.reminders.length ? parsed.reminders : JSON.parse(JSON.stringify(DEFAULT_REMINDERS)),
             labs: parsed.labs && parsed.labs.length ? parsed.labs : JSON.parse(JSON.stringify(DEFAULT_LABS))
           };
@@ -1124,13 +1268,13 @@
         document.getElementById(`tab-${t}`).classList.add('hidden');
         const btn = document.getElementById(`nav-${t}`);
         btn.classList.remove('active');
-        btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+        btn.classList.add('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-100', 'dark:hover:bg-slate-800');
       });
 
       document.getElementById(`tab-${tabName}`).classList.remove('hidden');
       const activeBtn = document.getElementById(`nav-${tabName}`);
       activeBtn.classList.add('active');
-      activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+      activeBtn.classList.remove('text-slate-600', 'dark:text-slate-300', 'hover:bg-slate-100', 'dark:hover:bg-slate-800');
 
       if (tabName === 'dashboard' && weightChartInstance) {
         weightChartInstance.resize();
@@ -1150,7 +1294,6 @@
         currentWeight = appState.weightLogs[loggedDays[loggedDays.length - 1]].weight;
       }
 
-      // Compute 7-day rolling average from latest up to 7 logged weights
       const recent7Days = loggedDays.slice(-7);
       let rollingAvg = currentWeight;
       if (recent7Days.length > 0) {
@@ -1163,13 +1306,11 @@
       const pctGoal = Math.min(100, Math.max(0, ((USER_PROFILE.startWeight - rollingAvg) / USER_PROFILE.totalGoalLoss) * 100));
       const bmi = currentWeight / (USER_PROFILE.heightM * USER_PROFILE.heightM);
 
-      // Estimate weeks remaining at 0.5 to 0.75 kg/week
       const weeksSlow = Math.ceil(remaining / 0.5);
       const weeksFast = Math.ceil(remaining / 0.75);
       const monthsSlow = Math.max(1, Math.round(weeksSlow / 4.33));
       const monthsFast = Math.max(1, Math.round(weeksFast / 4.33));
 
-      // Calculate Streak (consecutive days with >=5/7 tasks checked)
       let streak = 0;
       for (let d = 1; d <= 30; d++) {
         const c = getDayChecklist(d);
@@ -1208,22 +1349,18 @@
       document.getElementById('kpi-bmi').textContent = m.bmi.toFixed(1);
       document.getElementById('kpi-eta-range').textContent = m.remaining <= 0.1 ? "Goal Reached!" : `${m.monthsFast}–${m.monthsSlow} Months`;
 
-      // Progress bar (minimum 2% visual width on Day 1)
       const visualPct = Math.max(2, m.pctGoal);
       document.getElementById('ultimate-progress-bar').style.width = `${visualPct}%`;
 
-      // Streaks
       document.getElementById('desktop-streak').textContent = `${m.streak} Day Streak`;
       document.getElementById('mobile-streak').textContent = `${m.streak}d Streak`;
 
-      // Active Day Tasks KPI
       const activeChecklist = getDayChecklist(appState.selectedDay);
       const doneCount = Object.values(activeChecklist).filter(Boolean).length;
       document.getElementById('kpi-active-day-num').textContent = appState.selectedDay;
       document.getElementById('kpi-day-done').textContent = doneCount;
       document.getElementById('kpi-day-pct').textContent = `${Math.round((doneCount / 7) * 100)}%`;
 
-      // Populate Day Dropdown in Weigh-In Widget
       const selectEl = document.getElementById('log-day-select');
       selectEl.innerHTML = '';
       for (let d = 1; d <= 30; d++) {
@@ -1234,21 +1371,24 @@
         selectEl.appendChild(opt);
       }
 
-      // Render Recent Logs Mini-Cards
       const recentList = document.getElementById('recent-logs-list');
       recentList.innerHTML = '';
       const latest5 = m.loggedDays.slice(-5).reverse();
       latest5.forEach(d => {
         const entry = appState.weightLogs[d];
         const card = document.createElement('div');
-        card.className = `p-2.5 rounded-xl border text-xs ${entry.edema ? 'bg-amber-50/70 border-amber-200' : 'bg-slate-50 border-slate-200/80'}`;
+        card.className = `p-2.5 rounded-xl border text-xs ${
+          entry.edema
+            ? 'bg-amber-50/70 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800'
+            : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200/80 dark:border-slate-700'
+        }`;
         card.innerHTML = `
-          <div class="flex items-center justify-between font-bold text-slate-700">
+          <div class="flex items-center justify-between font-bold text-slate-700 dark:text-slate-200">
             <span>Day ${d}</span>
             ${entry.edema ? '<span title="Edema/Swelling noted">💧</span>' : ''}
           </div>
-          <div class="text-sm font-extrabold text-slate-900 mt-0.5">${entry.weight.toFixed(1)} kg</div>
-          <div class="text-[11px] text-slate-500 mt-0.5">${entry.glucose ? `BG: ${entry.glucose} mg/dL` : 'BG: —'}</div>
+          <div class="text-sm font-extrabold text-slate-900 dark:text-white mt-0.5">${entry.weight.toFixed(1)} kg</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${entry.glucose ? `BG: ${entry.glucose} mg/dL` : 'BG: —'}</div>
         `;
         recentList.appendChild(card);
       });
@@ -1258,8 +1398,8 @@
 
     function renderWeightChart(loggedDays) {
       const ctx = document.getElementById('weightChart').getContext('2d');
+      const isDark = document.documentElement.classList.contains('dark');
 
-      // Build series across logged days (or Days 1..14 horizon if fewer)
       const maxDay = Math.max(7, ...loggedDays);
       const labels = [];
       const dailyWeights = [];
@@ -1267,14 +1407,12 @@
       const pointColors = [];
       const pointRadii = [];
 
-      let lastKnownWeight = USER_PROFILE.startWeight;
       const historyWindow = [];
 
       for (let d = 1; d <= maxDay; d++) {
         labels.push(`Day ${d}`);
         if (appState.weightLogs[d]) {
           const entry = appState.weightLogs[d];
-          lastKnownWeight = entry.weight;
           dailyWeights.push(entry.weight);
           historyWindow.push(entry.weight);
           if (historyWindow.length > 7) historyWindow.shift();
@@ -1302,25 +1440,25 @@
             {
               label: '7-Day Rolling Avg (True Trend)',
               data: rollingAverages,
-              borderColor: '#0d9488',
-              backgroundColor: 'rgba(13, 148, 136, 0.08)',
+              borderColor: isDark ? '#2dd4bf' : '#0d9488',
+              backgroundColor: isDark ? 'rgba(45, 212, 191, 0.12)' : 'rgba(13, 148, 136, 0.08)',
               borderWidth: 3,
               tension: 0.35,
               fill: true,
               spanGaps: true,
               pointRadius: 2,
-              pointBackgroundColor: '#0d9488'
+              pointBackgroundColor: isDark ? '#2dd4bf' : '#0d9488'
             },
             {
               label: 'Daily Morning Scale (kg)',
               data: dailyWeights,
-              borderColor: '#94a3b8',
+              borderColor: isDark ? '#64748b' : '#94a3b8',
               borderDash: [4, 4],
               borderWidth: 1.5,
               tension: 0.15,
               spanGaps: true,
               pointBackgroundColor: pointColors,
-              pointBorderColor: '#ffffff',
+              pointBorderColor: isDark ? '#0f172a' : '#ffffff',
               pointBorderWidth: 1.5,
               pointRadius: pointRadii,
               pointHoverRadius: 7
@@ -1359,8 +1497,9 @@
             y: {
               suggestedMin: 98,
               suggestedMax: 103,
-              grid: { color: '#f1f5f9' },
+              grid: { color: isDark ? '#1e293b' : '#f1f5f9' },
               ticks: {
+                color: isDark ? '#94a3b8' : '#64748b',
                 font: { size: 11, family: 'Inter' },
                 callback: val => `${val} kg`
               }
@@ -1368,6 +1507,7 @@
             x: {
               grid: { display: false },
               ticks: {
+                color: isDark ? '#94a3b8' : '#64748b',
                 font: { size: 11, family: 'Inter' }
               }
             }
@@ -1393,7 +1533,6 @@
       appState.selectedDay = day;
       appState.selectedWeek = day <= 7 ? 1 : day <= 14 ? 2 : day <= 21 ? 3 : 4;
 
-      // Automatically check off the Morning Weigh-In task for that day
       const checklist = getDayChecklist(day);
       checklist.weighIn = true;
 
@@ -1401,7 +1540,6 @@
       renderDashboard();
       renderPlanner();
 
-      // Clear inputs
       document.getElementById('log-weight-input').value = '';
       document.getElementById('log-glucose-input').value = '';
       document.getElementById('log-edema-input').checked = false;
@@ -1418,7 +1556,6 @@
     // --- 30-DAY PLANNER & CHECKLIST ---
     function selectWeek(weekNum) {
       appState.selectedWeek = weekNum;
-      // Set selectedDay to first day of that week if current day isn't in it
       const startDay = (weekNum - 1) * 7 + 1;
       const endDay = weekNum === 4 ? 30 : weekNum * 7;
       if (appState.selectedDay < startDay || appState.selectedDay > endDay) {
@@ -1437,17 +1574,15 @@
     }
 
     function renderPlanner() {
-      // Update Week Tab Styling
       for (let w = 1; w <= 4; w++) {
         const btn = document.getElementById(`week-btn-${w}`);
         if (w === appState.selectedWeek) {
-          btn.className = 'week-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-teal-700 shadow-sm transition';
+          btn.className = 'week-tab px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-400 shadow-sm transition';
         } else {
-          btn.className = 'week-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+          btn.className = 'week-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition';
         }
       }
 
-      // Render Day Pills for Selected Week
       const pillsContainer = document.getElementById('day-pills-container');
       pillsContainer.innerHTML = '';
       const startDay = (appState.selectedWeek - 1) * 7 + 1;
@@ -1462,7 +1597,11 @@
         const btn = document.createElement('button');
         btn.onclick = () => selectDay(d);
         btn.className = `day-pill p-2.5 rounded-xl border text-center transition-all flex flex-col items-center justify-center ${
-          isActive ? 'active' : isCompleted ? 'completed' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+          isActive
+            ? 'active'
+            : isCompleted
+            ? 'completed'
+            : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
         }`;
         btn.innerHTML = `
           <span class="text-[11px] font-semibold opacity-80">Day</span>
@@ -1472,7 +1611,6 @@
         pillsContainer.appendChild(btn);
       }
 
-      // Populate Selected Day Details
       const dayObj = THIRTY_DAY_PLAN[appState.selectedDay - 1];
       const menuObj = WEEKLY_MENUS[dayObj.menuIndex];
       const checklist = getDayChecklist(appState.selectedDay);
@@ -1485,7 +1623,6 @@
       document.getElementById('selected-day-progress-text').textContent = `${doneCount} / 7 Done`;
       document.getElementById('selected-day-progress-bar').style.width = `${(doneCount / 7) * 100}%`;
 
-      // Calculate Day's Menu Totals
       const totals = menuObj.meals.reduce((acc, m) => ({
         kcal: acc.kcal + m.kcal,
         protein: acc.protein + m.protein,
@@ -1500,65 +1637,63 @@
       document.getElementById('preview-carbs').textContent = `${totals.carbs} g (${totals.fiber}g fiber)`;
       document.getElementById('preview-sodium').textContent = `${totals.sodium.toLocaleString()} mg (<2,000)`;
 
-      // Workout Preview Box
       document.getElementById('preview-workout-box').innerHTML = `
-        <div class="text-xs font-extrabold text-slate-900">${dayObj.workoutType}</div>
-        <p class="text-xs text-slate-600 leading-relaxed">${dayObj.workoutDetail}</p>
-        <div class="pt-1.5 border-t border-slate-200/80 text-[11px] font-semibold text-teal-700">
-          Pre-Workout Target: 100–250 mg/dL (Take 15g fast carbs if &lt;100 mg/dL)
+        <div class="text-xs font-extrabold text-slate-900 dark:text-white">${dayObj.workoutType}</div>
+        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">${dayObj.workoutDetail}</p>
+        <div class="pt-1.5 border-t border-slate-200/80 dark:border-slate-700 text-[11px] font-semibold text-teal-700 dark:text-teal-400">
+          Pre-Workout Target: 100–250 mg/dL (Take 15g fast carbs if <100 mg/dL)
         </div>
       `;
 
-      // Render 7 Tailored Checkboxes
       const tasks = [
         {
           key: 'weighIn',
           title: 'Morning Fasted Weigh-In & Fasting Glucose Check',
           subtitle: 'Weigh first thing after bathroom before food/water; check ankles/hands for pitting edema.',
           badge: '07:30 AM',
-          badgeColor: 'bg-slate-100 text-slate-700'
+          badgeColor: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
         },
         {
           key: 'basal',
           title: 'Basal (Long-Acting) Insulin Taken — Never Skip!',
           subtitle: 'Take prescribed daily basal insulin even on lower-calorie days to prevent DKA.',
           badge: 'CRITICAL T1D',
-          badgeColor: 'bg-rose-50 text-rose-700 border border-rose-200'
+          badgeColor: 'bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
         },
         {
           key: 'meal1',
           title: `Meal 1 (Breakfast + Bolus): ${menuObj.meals[0].name}`,
           subtitle: `${menuObj.meals[0].kcal} kcal • ${menuObj.meals[0].protein}g protein • ${menuObj.meals[0].carbs}g carbs (${menuObj.meals[0].fiber}g fiber) • ${menuObj.meals[0].sodium}mg sodium`,
           badge: 'BOLUS #1',
-          badgeColor: 'bg-teal-50 text-teal-700'
+          badgeColor: 'bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300'
         },
         {
           key: 'meal2',
           title: `Meal 2 (Lunch + Bolus): ${menuObj.meals[1].name}`,
           subtitle: `${menuObj.meals[1].kcal} kcal • ${menuObj.meals[1].protein}g protein • ${menuObj.meals[1].carbs}g carbs (${menuObj.meals[1].fiber}g fiber) • ${menuObj.meals[1].sodium}mg sodium`,
           badge: 'BOLUS #2',
-          badgeColor: 'bg-teal-50 text-teal-700'
+          badgeColor: 'bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300'
         },
         {
           key: 'meal3',
           title: `Meal 3 (Dinner + Bolus): ${menuObj.meals[2].name}`,
           subtitle: `${menuObj.meals[2].kcal} kcal • ${menuObj.meals[2].protein}g protein • ${menuObj.meals[2].carbs}g carbs (${menuObj.meals[2].fiber}g fiber) • ${menuObj.meals[2].sodium}mg sodium`,
           badge: 'BOLUS #3',
-          badgeColor: 'bg-teal-50 text-teal-700'
+          badgeColor: 'bg-teal-50 dark:bg-teal-950/70 text-teal-700 dark:text-teal-300'
         },
         {
           key: 'workout',
           title: `Daily Movement: ${dayObj.workoutType}`,
           subtitle: `${dayObj.workoutDetail}`,
           badge: 'MOVEMENT',
-          badgeColor: 'bg-indigo-50 text-indigo-700'
+          badgeColor: 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300'
         },
         {
           key: 'hydration',
           title: 'Hydration (2.0–2.5 L Water) & Low Sodium (<2,000 mg)',
           subtitle: `Today's menu total sodium is ${totals.sodium} mg. Avoid processed/salty foods & unprescribed diuretics.`,
           badge: 'ANTI-EDEMA',
-          badgeColor: 'bg-emerald-50 text-emerald-700'
+          badgeColor: 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300'
         }
       ];
 
@@ -1569,21 +1704,23 @@
         const checked = checklist[task.key];
         const label = document.createElement('label');
         label.className = `checkbox-card flex items-start gap-3.5 p-3.5 rounded-xl border transition-all cursor-pointer select-none ${
-          checked ? 'bg-teal-50/30 border-teal-200' : 'bg-white border-slate-200 hover:border-teal-300'
+          checked
+            ? 'bg-teal-50/30 dark:bg-teal-950/25 border-teal-200 dark:border-teal-800'
+            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-teal-300 dark:hover:border-teal-700'
         }`;
         label.innerHTML = `
           <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleChecklistTask(${appState.selectedDay}, '${task.key}')" class="sr-only" />
-          <div class="check-box-ui w-6 h-6 mt-0.5 rounded-lg border-2 border-slate-300 flex items-center justify-center shrink-0 transition-all">
+          <div class="check-box-ui w-6 h-6 mt-0.5 rounded-lg border-2 border-slate-300 dark:border-slate-600 flex items-center justify-center shrink-0 transition-all">
             <svg class="w-4 h-4 text-white opacity-0 transform scale-75 transition-all" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
             </svg>
           </div>
           <div class="task-content flex-1 min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="task-title text-sm font-bold text-slate-900 transition-colors">${task.title}</span>
+              <span class="task-title text-sm font-bold text-slate-900 dark:text-white transition-colors">${task.title}</span>
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${task.badgeColor}">${task.badge}</span>
             </div>
-            <p class="text-xs text-slate-500 mt-1 leading-relaxed">${task.subtitle}</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">${task.subtitle}</p>
           </div>
         `;
         listContainer.appendChild(label);
@@ -1629,7 +1766,9 @@
         const btn = document.createElement('button');
         btn.onclick = () => selectMenuTab(idx);
         btn.className = `px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-          active ? 'bg-teal-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          active
+            ? 'bg-teal-600 text-white shadow-sm'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
         }`;
         btn.textContent = lbl;
         btnContainer.appendChild(btn);
@@ -1647,30 +1786,30 @@
       const netCarbs = totals.carbs - totals.fiber;
 
       document.getElementById('meal-daily-totals').innerHTML = `
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-          <div class="text-[11px] font-semibold text-slate-500">Daily Energy</div>
-          <div class="text-lg font-extrabold text-slate-900">${totals.kcal} kcal</div>
-          <div class="text-[10px] text-emerald-700 font-medium">Target: 1,500–1,650</div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700">
+          <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Daily Energy</div>
+          <div class="text-lg font-extrabold text-slate-900 dark:text-white">${totals.kcal} kcal</div>
+          <div class="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">Target: 1,500–1,650</div>
         </div>
-        <div class="p-3 rounded-xl bg-teal-50/70 border border-teal-200">
-          <div class="text-[11px] font-semibold text-teal-800">Total Protein</div>
-          <div class="text-lg font-extrabold text-teal-900">${totals.protein} g</div>
-          <div class="text-[10px] text-teal-700 font-medium">Target: 105–120 g</div>
+        <div class="p-3 rounded-xl bg-teal-50/70 dark:bg-teal-950/50 border border-teal-200 dark:border-teal-800">
+          <div class="text-[11px] font-semibold text-teal-800 dark:text-teal-300">Total Protein</div>
+          <div class="text-lg font-extrabold text-teal-900 dark:text-teal-200">${totals.protein} g</div>
+          <div class="text-[10px] text-teal-700 dark:text-teal-400 font-medium">Target: 105–120 g</div>
         </div>
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-          <div class="text-[11px] font-semibold text-slate-500">Total Carbs (Bolus)</div>
-          <div class="text-lg font-extrabold text-slate-900">${totals.carbs} g</div>
-          <div class="text-[10px] text-slate-500">Net Carbs: ${netCarbs} g</div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700">
+          <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Total Carbs (Bolus)</div>
+          <div class="text-lg font-extrabold text-slate-900 dark:text-white">${totals.carbs} g</div>
+          <div class="text-[10px] text-slate-500 dark:text-slate-400">Net Carbs: ${netCarbs} g</div>
         </div>
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-          <div class="text-[11px] font-semibold text-slate-500">Dietary Fiber</div>
-          <div class="text-lg font-extrabold text-slate-900">${totals.fiber} g</div>
-          <div class="text-[10px] text-teal-700 font-medium">Slow glucose release</div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700">
+          <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Dietary Fiber</div>
+          <div class="text-lg font-extrabold text-slate-900 dark:text-white">${totals.fiber} g</div>
+          <div class="text-[10px] text-teal-700 dark:text-teal-400 font-medium">Slow glucose release</div>
         </div>
-        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200">
-          <div class="text-[11px] font-semibold text-emerald-800">Daily Sodium</div>
-          <div class="text-lg font-extrabold text-emerald-900">${totals.sodium} mg</div>
-          <div class="text-[10px] text-emerald-700 font-medium">Well under 2,000 mg</div>
+        <div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800">
+          <div class="text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">Daily Sodium</div>
+          <div class="text-lg font-extrabold text-emerald-900 dark:text-emerald-200">${totals.sodium} mg</div>
+          <div class="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">Well under 2,000 mg</div>
         </div>
       `;
 
@@ -1679,43 +1818,42 @@
 
       menu.meals.forEach(meal => {
         const card = document.createElement('div');
-        card.className = 'bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between';
+        card.className = 'bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between';
         card.innerHTML = `
           <div>
             <div class="flex items-center justify-between gap-2 mb-2">
-              <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-lg border border-teal-200">${meal.slot}</span>
-              <span class="text-xs font-extrabold text-slate-700">${meal.kcal} kcal</span>
+              <span class="text-xs font-bold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/70 px-2.5 py-1 rounded-lg border border-teal-200 dark:border-teal-800">${meal.slot}</span>
+              <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200">${meal.kcal} kcal</span>
             </div>
-            <h3 class="text-base font-bold text-slate-900 leading-snug mb-3">${meal.name}</h3>
+            <h3 class="text-base font-bold text-slate-900 dark:text-white leading-snug mb-3">${meal.name}</h3>
 
-            <!-- Macro Pills -->
             <div class="grid grid-cols-4 gap-1.5 mb-4 text-center">
-              <div class="p-2 rounded-lg bg-teal-50 border border-teal-100">
-                <div class="text-[10px] text-teal-700 font-semibold">Protein</div>
-                <div class="text-xs font-extrabold text-teal-900">${meal.protein}g</div>
+              <div class="p-2 rounded-lg bg-teal-50 dark:bg-teal-950/50 border border-teal-100 dark:border-teal-800">
+                <div class="text-[10px] text-teal-700 dark:text-teal-300 font-semibold">Protein</div>
+                <div class="text-xs font-extrabold text-teal-900 dark:text-teal-200">${meal.protein}g</div>
               </div>
-              <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/70">
-                <div class="text-[10px] text-slate-500 font-semibold">Carbs</div>
-                <div class="text-xs font-extrabold text-slate-900">${meal.carbs}g</div>
+              <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700">
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">Carbs</div>
+                <div class="text-xs font-extrabold text-slate-900 dark:text-white">${meal.carbs}g</div>
               </div>
-              <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/70">
-                <div class="text-[10px] text-slate-500 font-semibold">Fiber</div>
-                <div class="text-xs font-extrabold text-slate-900">${meal.fiber}g</div>
+              <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700">
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">Fiber</div>
+                <div class="text-xs font-extrabold text-slate-900 dark:text-white">${meal.fiber}g</div>
               </div>
-              <div class="p-2 rounded-lg bg-slate-50 border border-slate-200/70">
-                <div class="text-[10px] text-slate-500 font-semibold">Sodium</div>
-                <div class="text-xs font-extrabold text-slate-900">${meal.sodium}mg</div>
+              <div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700">
+                <div class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">Sodium</div>
+                <div class="text-xs font-extrabold text-slate-900 dark:text-white">${meal.sodium}mg</div>
               </div>
             </div>
 
             <div class="space-y-2.5 text-xs">
               <div>
-                <span class="font-bold text-slate-700 block mb-0.5">Measured Ingredients:</span>
-                <p class="text-slate-600 leading-relaxed">${meal.ingredients}</p>
+                <span class="font-bold text-slate-700 dark:text-slate-200 block mb-0.5">Measured Ingredients:</span>
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed">${meal.ingredients}</p>
               </div>
-              <div class="pt-2 border-t border-slate-100">
-                <span class="font-bold text-slate-700 block mb-0.5">Quick Prep:</span>
-                <p class="text-slate-600 leading-relaxed">${meal.prep}</p>
+              <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+                <span class="font-bold text-slate-700 dark:text-slate-200 block mb-0.5">Quick Prep:</span>
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed">${meal.prep}</p>
               </div>
             </div>
           </div>
@@ -1730,17 +1868,17 @@
       list.innerHTML = '';
       STRENGTH_EXERCISES.forEach(ex => {
         const div = document.createElement('div');
-        div.className = 'p-3.5 rounded-xl bg-slate-50 border border-slate-200/80';
+        div.className = 'p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700';
         div.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs sm:text-sm font-bold text-slate-900">${ex.name}</span>
+            <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">${ex.name}</span>
             <div class="flex items-center gap-1.5">
-              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${ex.equipment}</span>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${ex.setsReps}</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300">${ex.equipment}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">${ex.setsReps}</span>
             </div>
           </div>
-          <div class="text-[11px] font-semibold text-teal-700 mt-1">Tempo: ${ex.tempo}</div>
-          <p class="text-xs text-slate-600 mt-1 leading-relaxed">${ex.cue}</p>
+          <div class="text-[11px] font-semibold text-teal-700 dark:text-teal-400 mt-1">Tempo: ${ex.tempo}</div>
+          <p class="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">${ex.cue}</p>
         `;
         list.appendChild(div);
       });
@@ -1756,43 +1894,43 @@
       const box = document.getElementById('bg-safety-result');
 
       if (isNaN(val)) {
-        box.className = 'lg:w-1/2 p-5 rounded-2xl bg-slate-50 border-2 border-slate-200 transition-all';
+        box.className = 'lg:w-1/2 p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border-2 border-slate-200 dark:border-slate-700 transition-all';
         box.innerHTML = `
-          <div class="text-sm font-bold text-slate-800 mb-1">Enter your pre-workout glucose above</div>
-          <p class="text-xs text-slate-600">Instant guidance for &lt;100 mg/dL, 100–250 mg/dL, or &gt;250 mg/dL ketone checks will appear here.</p>
+          <div class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-1">Enter your pre-workout glucose above</div>
+          <p class="text-xs text-slate-600 dark:text-slate-400">Instant guidance for <100 mg/dL, 100–250 mg/dL, or >250 mg/dL ketone checks will appear here.</p>
         `;
         return;
       }
 
       if (val < 100) {
-        box.className = 'lg:w-1/2 p-5 rounded-2xl bg-amber-50 border-2 border-amber-400 transition-all';
+        box.className = 'lg:w-1/2 p-5 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border-2 border-amber-400 transition-all';
         box.innerHTML = `
-          <div class="flex items-center gap-2 text-amber-900 font-extrabold text-sm mb-1">
+          <div class="flex items-center gap-2 text-amber-900 dark:text-amber-200 font-extrabold text-sm mb-1">
             <span>⚠️</span> ${val} mg/dL — Hypoglycemia Risk: Fuel First
           </div>
-          <p class="text-xs text-amber-900 leading-relaxed">
+          <p class="text-xs text-amber-900 dark:text-amber-200/90 leading-relaxed">
             <strong>Action Required:</strong> Consume <strong>15 g fast-acting carbohydrates</strong> (e.g., 3–4 glucose tablets or 120 ml juice), wait <strong>15 minutes</strong> (use the "15m Hypo Check" timer below), and recheck glucose to ensure it is ≥100 mg/dL before starting your ride or dumbbells.
           </p>
         `;
       } else if (val >= 100 && val <= 250) {
-        box.className = 'lg:w-1/2 p-5 rounded-2xl bg-emerald-50 border-2 border-emerald-400 transition-all';
+        box.className = 'lg:w-1/2 p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border-2 border-emerald-400 transition-all';
         box.innerHTML = `
-          <div class="flex items-center gap-2 text-emerald-900 font-extrabold text-sm mb-1">
+          <div class="flex items-center gap-2 text-emerald-900 dark:text-emerald-200 font-extrabold text-sm mb-1">
             <span>✅</span> ${val} mg/dL — Safe to Exercise (Green Light)
           </div>
-          <ul class="text-xs text-emerald-900 space-y-1 list-disc pl-4 leading-relaxed">
+          <ul class="text-xs text-emerald-900 dark:text-emerald-200/90 space-y-1 list-disc pl-4 leading-relaxed">
             <li>Safe to start your indoor bike stand or strength routine.</li>
-            <li>If cycling <strong>&gt;30 minutes</strong>, pause mid-ride to check blood glucose.</li>
+            <li>If cycling <strong>>30 minutes</strong>, pause mid-ride to check blood glucose.</li>
             <li>If exercising within 2–3h of a meal bolus, confirm your <strong>25%–50% bolus reduction</strong> plan with your endocrinologist.</li>
           </ul>
         `;
       } else {
-        box.className = 'lg:w-1/2 p-5 rounded-2xl bg-rose-50 border-2 border-rose-400 transition-all';
+        box.className = 'lg:w-1/2 p-5 rounded-2xl bg-rose-50 dark:bg-rose-950/60 border-2 border-rose-400 transition-all';
         box.innerHTML = `
-          <div class="flex items-center gap-2 text-rose-900 font-extrabold text-sm mb-1">
-            <span>🛑</span> ${val} mg/dL (&gt;250) — Check Ketones Immediately
+          <div class="flex items-center gap-2 text-rose-900 dark:text-rose-200 font-extrabold text-sm mb-1">
+            <span>🛑</span> ${val} mg/dL (>250) — Check Ketones Immediately
           </div>
-          <p class="text-xs text-rose-900 leading-relaxed">
+          <p class="text-xs text-rose-900 dark:text-rose-200/90 leading-relaxed">
             <strong>Stop & Test Ketones:</strong> Check blood or urine ketones before exercising. <strong>Do NOT exercise if ketones are moderate or high</strong> (exercise during insulin deficiency accelerates Diabetic Ketoacidosis / DKA). Follow your doctor's correction protocol and hydrate with water.
           </p>
         `;
@@ -1852,37 +1990,40 @@
       appState.reminders.forEach((rem, idx) => {
         const row = document.createElement('div');
         row.className = `p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
-          rem.enabled ? 'bg-white border-slate-200' : 'bg-slate-50 border-slate-200/60 opacity-65'
+          rem.enabled
+            ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+            : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200/60 dark:border-slate-800 opacity-65'
         }`;
         row.innerHTML = `
           <div class="flex items-start gap-3">
-            <input type="time" value="${rem.time}" onchange="updateReminderTime(${idx}, this.value)" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-extrabold text-teal-800 bg-teal-50/50 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            <input type="time" value="${rem.time}" onchange="updateReminderTime(${idx}, this.value)" class="rounded-lg border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs font-extrabold text-teal-800 dark:text-teal-300 bg-teal-50/50 dark:bg-teal-950/60 focus:outline-none focus:ring-2 focus:ring-teal-500" />
             <div>
-              <div class="text-xs sm:text-sm font-bold text-slate-900">${rem.title}</div>
-              <p class="text-xs text-slate-500 mt-0.5">${rem.desc}</p>
+              <div class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">${rem.title}</div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${rem.desc}</p>
             </div>
           </div>
           <label class="inline-flex items-center gap-2 cursor-pointer self-end sm:self-center shrink-0">
             <input type="checkbox" ${rem.enabled ? 'checked' : ''} onchange="toggleReminderEnabled(${idx})" class="w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300" />
-            <span class="text-xs font-semibold text-slate-700">${rem.enabled ? 'Active' : 'Muted'}</span>
+            <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">${rem.enabled ? 'Active' : 'Muted'}</span>
           </label>
         `;
         remContainer.appendChild(row);
       });
 
-      // Medical Labs
       const labsContainer = document.getElementById('medical-labs-list');
       labsContainer.innerHTML = '';
       appState.labs.forEach((lab, idx) => {
         const item = document.createElement('label');
         item.className = `flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${
-          lab.done ? 'bg-emerald-50/50 border-emerald-200' : 'bg-slate-50 border-slate-200 hover:border-indigo-300'
+          lab.done
+            ? 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800'
+            : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 hover:border-indigo-300'
         }`;
         item.innerHTML = `
           <input type="checkbox" ${lab.done ? 'checked' : ''} onchange="toggleLabDone(${idx})" class="mt-0.5 w-4 h-4 rounded text-teal-600 focus:ring-teal-500 border-slate-300" />
           <div>
-            <div class="text-xs font-bold ${lab.done ? 'line-through text-slate-500' : 'text-slate-900'}">${lab.name}</div>
-            <p class="text-[11px] text-slate-500 mt-0.5 leading-relaxed">${lab.desc}</p>
+            <div class="text-xs font-bold ${lab.done ? 'line-through text-slate-500' : 'text-slate-900 dark:text-white'}">${lab.name}</div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">${lab.desc}</p>
           </div>
         `;
         labsContainer.appendChild(item);
@@ -1935,7 +2076,6 @@
       }
     }
 
-    // Export recurring 30-day .ICS Calendar File for Native Phone Reminders
     function exportCalendarICS() {
       const now = new Date();
       const pad = n => String(n).padStart(2, '0');
@@ -1986,7 +2126,7 @@
       showToast('📅 Downloaded 30-Day Recurring Calendar (.ics)! Open it to add alerts to your phone.', 'success');
     }
 
-    // --- LIVE CLOCK & REMINDER SCHEDULER ---
+    // --- LIVE CLOCK, SOLAR THEME & REMINDER SCHEDULER ---
     function startClockAndScheduler() {
       const update = () => {
         const now = new Date();
@@ -1996,6 +2136,10 @@
 
         const clockEl = document.getElementById('live-clock');
         if (clockEl) clockEl.textContent = currentHM;
+
+        if (appState.themeMode === 'auto') {
+          applyThemeMode();
+        }
 
         if (appState.lastTriggeredMinute !== currentHM) {
           appState.lastTriggeredMinute = currentHM;
@@ -2012,20 +2156,19 @@
 
     // --- SAMPLE DATA, RESET & JSON BACKUP ---
     function loadDemoData() {
-      // Realistic 14-day T1D weight progression including a temporary water retention spike on Day 6
       const sampleWeights = {
         1: { weight: 102.0, glucose: 118, edema: false },
         2: { weight: 101.7, glucose: 112, edema: false },
         3: { weight: 101.4, glucose: 106, edema: false },
         4: { weight: 101.2, glucose: 104, edema: false },
         5: { weight: 100.9, glucose: 101, edema: false },
-        6: { weight: 101.6, glucose: 115, edema: true },  // Temporary +0.7 kg water retention spike
+        6: { weight: 101.6, glucose: 115, edema: true },
         7: { weight: 101.1, glucose: 105, edema: false },
         8: { weight: 100.6, glucose: 99, edema: false },
         9: { weight: 100.4, glucose: 102, edema: false },
         10: { weight: 100.1, glucose: 98, edema: false },
         11: { weight: 99.9, glucose: 96, edema: false },
-        12: { weight: 100.3, glucose: 108, edema: true }, // Minor fluid fluctuation
+        12: { weight: 100.3, glucose: 108, edema: true },
         13: { weight: 99.7, glucose: 95, edema: false },
         14: { weight: 99.4, glucose: 97, edema: false }
       };
@@ -2077,6 +2220,7 @@
           if (imported && imported.weightLogs) {
             appState = { ...appState, ...imported };
             saveState();
+            applyThemeMode();
             renderDashboard();
             renderPlanner();
             renderMealsTab();
@@ -2092,7 +2236,6 @@
       reader.readAsText(file);
     }
 
-    // --- TOAST MESSAGE SYSTEM (NO alert()) ---
     function showToast(message, type = 'success') {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
@@ -2116,6 +2259,8 @@
     // --- INITIALIZE APP ---
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
+      applyThemeMode();
+      initSolarLocation();
       renderDashboard();
       renderPlanner();
       renderMealsTab();
@@ -2126,3 +2271,4 @@
   </script>
 </body>
 </html>
+```[cite: 2]
